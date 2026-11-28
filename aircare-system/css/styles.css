@@ -170,3 +170,16 @@ body {
   backdrop-filter: blur(4px);
   z-index: 9999;
 }
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
