@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AirCare – Smart Air Pollution Monitoring & Environmental Awareness Platform</title>
+  <meta name="description" content="Engineering EVS College Project: Real-time air quality monitoring with Open-Meteo API, CPCB National AQI, interactive map, analytics, health advisories, and carbon footprint calculator.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d'
+            },
+            skybrand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <!-- ========================================================================= -->
+  <!-- TOP NAVIGATION BAR -->
+  <!-- ========================================================================= -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm transition">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Logo & Branding -->
+        <a href="#home" data-view-target="home-view" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-forest-800 to-skybrand-600 flex items-center justify-center text-white shadow-md shadow-forest-800/20 group-hover:scale-105 transition">
+            <i data-lucide="wind" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xl font-black tracking-tight text-slate-900">Air<span class="text-forest-700">Care</span></span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">EVS</span>
+            </div>
+            <p class="text-[10px] text-slate-500 font-medium hidden sm:block">Environmental Quality Monitor</p>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-1 xl:gap-2 text-xs font-semibold text-slate-600">
+          <a href="#home" data-view-target="home-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition active-nav-link">Home</a>
+          <a href="#dashboard" data-view-target="dashboard-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Live AQI</a>
+          <a href="#map" data-view-target="map-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Map</a>
+          <a href="#analytics" data-view-target="analytics-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Analytics</a>
+          <a href="#health" data-view-target="health-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Health Advisory</a>
+          <a href="#awareness" data-view-target="awareness-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Awareness Hub</a>
+          <a href="#calculator" data-view-target="calculator-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Carbon Calculator</a>
+          <a href="#report" data-view-target="report-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition">Report Pollution</a>
+          <a href="#admin" data-view-target="admin-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition text-slate-500 flex items-center gap-1">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Admin
+          </a>
+          <a href="#about" data-view-target="about-view" class="px-2.5 py-1.5 rounded-md hover:text-forest-700 hover:bg-slate-100 transition text-slate-500">About</a>
+        </nav>
+
+        <!-- Right Side Controls: Search + Database Settings + Mobile Trigger -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Download Academic PDF Report -->
+          <a href="AirCare_Project_Report.pdf" download="AirCare_Project_Report.pdf" target="_blank" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Download Formal Academic Project Report (PDF)">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-700"></i>
+            <span class="hidden sm:inline">PDF Report</span>
+          </a>
+
+          <!-- Download Viva PPT Presentation -->
+          <a href="AirCare_Project_Presentation.pptx" download="AirCare_Project_Presentation.pptx" target="_blank" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Download Viva PPT Presentation Deck (14 Slides)">
+            <i data-lucide="presentation" class="w-3.5 h-3.5 text-sky-700"></i>
+            <span class="hidden sm:inline">PPT Deck</span>
+          </a>
+
+          <!-- Database status modal trigger -->
+          <button type="button" class="btn-open-supabase-modal p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-forest-700 transition text-xs flex items-center gap-1.5" title="Configure Cloud Database">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+            <span class="hidden md:inline font-mono text-[11px]">Database</span>
+          </button>
+
+          <!-- Detect Location Quick Button -->
+          <button type="button" class="btn-detect-location px-3 py-1.5 bg-forest-700 hover:bg-forest-800 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">My Location</span>
+          </button>
+
+          <!-- Mobile Hamburger Menu Button -->
+          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition" aria-label="Toggle menu">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1 shadow-lg">
+      <a href="#home" data-view-target="home-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Home</a>
+      <a href="#dashboard" data-view-target="dashboard-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Live AQI Monitoring</a>
+      <a href="#map" data-view-target="map-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Interactive Map</a>
+      <a href="#analytics" data-view-target="analytics-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Analytics & Charts</a>
+      <a href="#health" data-view-target="health-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Health Advisory</a>
+      <a href="#awareness" data-view-target="awareness-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Awareness & EVS Syllabus</a>
+      <a href="#calculator" data-view-target="calculator-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Carbon Footprint Calculator</a>
+      <a href="#report" data-view-target="report-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Report Pollution Incident</a>
+      <a href="#admin" data-view-target="admin-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">Admin Dashboard</a>
+      <a href="#about" data-view-target="about-view" class="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">About College Project</a>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN CONTAINER WITH DYNAMIC VIEWS -->
+  <!-- ========================================================================= -->
+  <main class="flex-1">
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 1: HOME PAGE -->
+    <!-- ======================================================================= -->
+    <div id="home-view" class="app-view">
+      
+      <!-- HERO SECTION -->
+      <section class="hero-gradient text-white py-16 sm:py-20 relative overflow-hidden">
+        <!-- Background decorative ambient circles -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-skybrand-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <!-- Left Hero Content -->
+            <div class="lg:col-span-7 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold tracking-wide uppercase border border-white/20">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
+                <span>Smart Environmental Technology Platform</span>
+              </div>
+
+              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+                Breathe Better, <br/>
+                <span class="text-emerald-300">Live Better.</span>
+              </h1>
+
+              <p class="text-base sm:text-lg text-emerald-50/90 max-w-2xl font-normal leading-relaxed">
+                AirCare integrates Open-Meteo atmospheric telemetry and Central Pollution Control Board (CPCB) standards to deliver real-time air quality monitoring, predictive analytics, clinical health advisories, and civic sustainability tools for modern urban communities.
+              </p>
+
+              <!-- Live City Search Bar in Hero -->
+              <div class="relative max-w-xl">
+                <div class="flex items-center bg-white rounded-xl shadow-xl overflow-hidden p-1.5 border border-white/20">
+                  <div class="pl-3 text-slate-400">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                  </div>
+                  <input id="hero-city-search" type="text" placeholder="Search any Indian or global city (e.g., Delhi, Mumbai, Bengaluru)..."
+                         class="w-full px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none" autocomplete="off" />
+                  <button type="button" class="btn-detect-location px-4 py-2 bg-forest-700 hover:bg-forest-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                    <span>GPS</span>
+                  </button>
+                </div>
+
+                <!-- Autocomplete Dropdown -->
+                <div id="hero-search-dropdown" class="hidden absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-64 overflow-y-auto"></div>
+              </div>
+
+              <!-- Quick City Preset Pills -->
+              <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <span class="text-emerald-200 font-medium">Quick Select:</span>
+                <button onclick="window.App.selectCityByCoords(18.5204, 73.8567, 'Pune')" class="px-3 py-1 bg-white text-forest-800 hover:bg-emerald-50 rounded-full font-bold transition shadow-sm">Pune (MIT AOE)</button>
+                <button onclick="window.App.selectCityByCoords(28.65195, 77.23149, 'New Delhi')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-white font-medium transition">Delhi</button>
+                <button onclick="window.App.selectCityByCoords(19.0760, 72.8777, 'Mumbai')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-white font-medium transition">Mumbai</button>
+                <button onclick="window.App.selectCityByCoords(12.9716, 77.5946, 'Bengaluru')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-white font-medium transition">Bengaluru</button>
+                <button onclick="window.App.selectCityByCoords(22.5726, 88.3639, 'Kolkata')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-white font-medium transition">Kolkata</button>
+                <button onclick="window.App.selectCityByCoords(51.5074, -0.1278, 'London')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-white font-medium transition">London</button>
+              </div>
+
+              <!-- Action Call Buttons -->
+              <div class="flex flex-wrap items-center gap-3 pt-4">
+                <a href="#dashboard" data-view-target="dashboard-view" class="px-6 py-3 bg-white text-forest-800 hover:bg-emerald-50 font-bold rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
+                  <i data-lucide="gauge" class="w-4 h-4"></i> Check Air Quality
+                </a>
+                <a href="#calculator" data-view-target="calculator-view" class="px-6 py-3 bg-forest-900/40 hover:bg-forest-900/60 text-white font-semibold rounded-xl border border-white/20 transition flex items-center gap-2 text-sm">
+                  <i data-lucide="calculator" class="w-4 h-4"></i> Calculate Footprint
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Hero Card: Quick Live AQI Card -->
+            <div class="lg:col-span-5">
+              <div class="bg-white/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/30 text-slate-800 card-hover">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                  <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Live Ambient Telemetry</span>
+                    <h3 id="hero-quick-city" class="text-xl font-bold text-slate-800">Pune (MIT AOE), India</h3>
+                  </div>
+                  <span class="flex h-3 w-3 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                  </span>
+                </div>
+
+                <!-- AQI Value -->
+                <div class="flex items-end justify-between my-4">
+                  <div>
+                    <div id="hero-quick-aqi" class="text-5xl sm:text-6xl font-black text-emerald-600 leading-none">--</div>
+                    <div class="text-xs text-slate-500 font-semibold mt-1">CPCB National Air Quality Index</div>
+                  </div>
+                  <span id="hero-quick-cat" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    Fetching...
+                  </span>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 my-4 text-xs space-y-1.5 text-slate-600">
+                  <div class="flex justify-between">
+                    <span>Dominant Pollutant:</span>
+                    <span class="font-bold text-slate-800 current-dominant-pollutant">PM2.5</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Measurement Standard:</span>
+                    <span class="font-bold text-slate-800">CPCB NAQI (India)</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Data Source:</span>
+                    <span class="font-bold text-slate-800">Copernicus / Open-Meteo</span>
+                  </div>
+                </div>
+
+                <a href="#dashboard" data-view-target="dashboard-view" class="block w-full text-center py-2.5 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow-sm transition">
+                  Open Full Diagnostic Dashboard &rarr;
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- DAILY ECO TIP CARD SECTION -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+              <i data-lucide="lightbulb" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200">Daily Eco Tip</span>
+                <span id="daily-tip-category" class="text-xs text-slate-400 font-medium">Energy Conservation</span>
+              </div>
+              <h4 id="daily-tip-title" class="text-base font-bold text-slate-800 mt-0.5">Adopt the 24°C Standard for Air Conditioners</h4>
+              <p id="daily-tip-text" class="text-xs text-slate-600 mt-1 max-w-3xl">
+                Setting air conditioners to 24°C instead of 18°C cuts peak electricity load, reducing emissions from coal-fired thermal generation.
+              </p>
+            </div>
+          </div>
+          <div class="shrink-0 w-full md:w-auto">
+            <a href="#awareness" data-view-target="awareness-view" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg transition w-full md:w-auto">
+              <span>View All Tips</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- KEY POLLUTION STATISTICS SECTION -->
+      <section class="py-16 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto mb-12">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Environmental Studies Context</span>
+            <h2 class="text-3xl font-extrabold text-slate-900 mt-1">Why Air Quality Monitoring Matters</h2>
+            <p class="text-sm text-slate-600 mt-2">
+              According to the World Health Organization (WHO) and Central Pollution Control Board (CPCB), air pollution is the leading environmental risk factor for premature mortality globally.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+              <div class="w-10 h-10 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+              </div>
+              <div class="text-3xl font-black text-slate-900">7.0 Million</div>
+              <h4 class="text-sm font-bold text-slate-800 mt-1">Premature Deaths Annually</h4>
+              <p class="text-xs text-slate-500 mt-2">Attributable to combined ambient and household air pollution globally (WHO 2024).</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+              <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div class="text-3xl font-black text-slate-900">99%</div>
+              <h4 class="text-sm font-bold text-slate-800 mt-1">Breathing Unhealthy Air</h4>
+              <p class="text-xs text-slate-500 mt-2">Of the world's population breathes air exceeding WHO particulate guidelines.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+              <div class="w-10 h-10 rounded-lg bg-skybrand-100 text-skybrand-600 flex items-center justify-center mb-4">
+                <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+              </div>
+              <div class="text-3xl font-black text-slate-900">$8.1 Trillion</div>
+              <h4 class="text-sm font-bold text-slate-800 mt-1">Global Economic Cost</h4>
+              <p class="text-xs text-slate-500 mt-2">Annual welfare losses equivalent to 6.1% of global GDP caused by air pollution.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+              <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+                <i data-lucide="trees" class="w-5 h-5"></i>
+              </div>
+              <div class="text-3xl font-black text-slate-900">22 kg CO₂</div>
+              <h4 class="text-sm font-bold text-slate-800 mt-1">Per Tree Sequestration</h4>
+              <p class="text-xs text-slate-500 mt-2">Average annual carbon absorption and airborne particulate trapping by a mature native tree.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAIN FEATURES GRID -->
+      <section class="py-16 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto mb-12">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Project Modules</span>
+            <h2 class="text-3xl font-extrabold text-slate-900 mt-1">Comprehensive Environmental Technology Suite</h2>
+            <p class="text-sm text-slate-600 mt-2">Developed for EVS engineering demonstration: real-time telemetry, spatial maps, health analytics, and citizen science.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            
+            <!-- Card 1 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-forest-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center mb-4">
+                  <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Live Air Quality Dashboard</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Calculates official Indian CPCB National AQI from raw telemetry for PM2.5, PM10, CO, NO₂, SO₂, and O₃ with breakpoint sub-indices.
+                </p>
+              </div>
+              <a href="#dashboard" data-view-target="dashboard-view" class="mt-4 text-xs font-bold text-forest-700 hover:text-forest-900 flex items-center gap-1">
+                Explore Dashboard &rarr;
+              </a>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-skybrand-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-skybrand-100 text-skybrand-700 flex items-center justify-center mb-4">
+                  <i data-lucide="map-pin" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Interactive GIS Map</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Leaflet.js spatial mapping of regional pollution hot-spots. Click any coordinate to query instantaneous atmospheric data.
+                </p>
+              </div>
+              <a href="#map" data-view-target="map-view" class="mt-4 text-xs font-bold text-skybrand-700 hover:text-skybrand-900 flex items-center gap-1">
+                Open Map View &rarr;
+              </a>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-purple-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mb-4">
+                  <i data-lucide="line-chart" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Time-Series Analytics</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Chart.js 48-hour diurnal trends, particulate matter variance (PM2.5 vs PM10), and multi-city comparative analytics.
+                </p>
+              </div>
+              <a href="#analytics" data-view-target="analytics-view" class="mt-4 text-xs font-bold text-purple-700 hover:text-purple-900 flex items-center gap-1">
+                View Charts &rarr;
+              </a>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-rose-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mb-4">
+                  <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Clinical Health Advisory</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Tailored advisories for children, elderly, asthmatics, and general population based on current particulate toxicity levels.
+                </p>
+              </div>
+              <a href="#health" data-view-target="health-view" class="mt-4 text-xs font-bold text-rose-700 hover:text-rose-900 flex items-center gap-1">
+                Read Health Guidelines &rarr;
+              </a>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-emerald-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
+                  <i data-lucide="calculator" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Carbon Footprint Calculator</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Estimate daily, monthly, and annual CO₂ emissions using CEA India grid factors and IPCC Tier-1 mobile combustion factors.
+                </p>
+              </div>
+              <a href="#calculator" data-view-target="calculator-view" class="mt-4 text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1">
+                Calculate Footprint &rarr;
+              </a>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-600 transition card-hover flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
+                  <i data-lucide="flag" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Citizen Pollution Reporting</h3>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Report illegal waste burning, industrial smoke, and construction dust with photo upload and Supabase cloud persistence.
+                </p>
+              </div>
+              <a href="#report" data-view-target="report-view" class="mt-4 text-xs font-bold text-amber-700 hover:text-amber-900 flex items-center gap-1">
+                Report Incident &rarr;
+              </a>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- CALL TO ACTION BANNER -->
+      <section class="py-12 bg-gradient-to-r from-forest-800 to-skybrand-700 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+          <h2 class="text-2xl sm:text-3xl font-black">Ready to Take Action for Cleaner Air?</h2>
+          <p class="text-sm text-emerald-100 max-w-xl mx-auto">
+            Take our daily Eco-Pledge, calculate your personal carbon footprint, or explore the engineering curriculum awareness modules.
+          </p>
+          <div class="pt-2 flex flex-wrap justify-center gap-3">
+            <a href="#awareness" data-view-target="awareness-view" class="px-5 py-2.5 bg-white text-forest-800 font-bold rounded-lg text-xs shadow-md hover:bg-emerald-50 transition">
+              Take Air IQ Quiz
+            </a>
+            <a href="#report" data-view-target="report-view" class="px-5 py-2.5 bg-forest-900/40 text-white font-bold rounded-lg text-xs border border-white/20 hover:bg-forest-900/60 transition">
+              Report Smoke / Garbage Burning
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 2: LIVE AIR QUALITY DASHBOARD -->
+    <!-- ======================================================================= -->
+    <div id="dashboard-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <!-- Dashboard Top Header & Controls -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-2xl font-black text-slate-900 current-city-name">New Delhi</h2>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 current-city-region">Delhi, India</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Last Telemetry Update: <span class="font-semibold text-slate-700 current-updated-time">--:--</span> | Open-Meteo Air Quality Model
+          </p>
+        </div>
+
+        <!-- Search & Location Buttons -->
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <input id="dashboard-city-search" type="text" placeholder="Change city..."
+                   class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-forest-600" autocomplete="off" />
+            <div id="dashboard-search-dropdown" class="hidden absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200 z-50 max-h-56 overflow-y-auto"></div>
+          </div>
+          <button type="button" class="btn-detect-location px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Auto GPS
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Status Banner & AQI Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Large AQI Card (7 Cols) -->
+        <div id="dash-main-aqi-card" class="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Air Quality Condition</span>
+              <div class="flex items-center gap-2 mt-1">
+                <span id="dash-aqi-category" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wide border">
+                  Calculating...
+                </span>
+                <span class="text-xs text-slate-500">Dominant: <strong id="dash-dominant-pollutant" class="text-slate-800">PM2.5</strong></span>
+              </div>
+            </div>
+
+            <!-- Standard Selector (CPCB vs US EPA) -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-lg">
+              <button id="btn-scale-cpcb" onclick="window.App.toggleAqiScale('cpcb')" class="px-3 py-1 text-xs font-semibold rounded-md bg-emerald-600 text-white shadow-sm">
+                Indian CPCB
+              </button>
+              <button id="btn-scale-us" onclick="window.App.toggleAqiScale('us')" class="px-3 py-1 text-xs font-semibold rounded-md text-slate-700 hover:bg-slate-200">
+                US EPA
+              </button>
+            </div>
+          </div>
+
+          <!-- Numeric AQI Display -->
+          <div class="flex items-baseline gap-4 my-4">
+            <span id="dash-aqi-value" class="text-6xl sm:text-7xl font-black text-slate-900 leading-none">--</span>
+            <div class="text-xs text-slate-500">
+              <div class="font-bold text-slate-700">Sub-Index Value</div>
+              <div class="text-[11px]">Calculated using CPCB Breakpoints</div>
+            </div>
+          </div>
+
+          <!-- Description & Health Summary -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 space-y-1">
+            <div class="font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="info" class="w-4 h-4 text-forest-700"></i> Health Advisory Summary
+            </div>
+            <p id="dash-health-impact">
+              Loading current health condition assessment...
+            </p>
+          </div>
+
+          <!-- CPCB Scale Progress Bar -->
+          <div class="mt-6">
+            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+              <span>0 (Good)</span>
+              <span>100</span>
+              <span>200</span>
+              <span>300</span>
+              <span>400</span>
+              <span>500+ (Severe)</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+              <div class="h-full bg-emerald-500 w-[10%]" title="Good (0-50)"></div>
+              <div class="h-full bg-lime-500 w-[10%]" title="Satisfactory (51-100)"></div>
+              <div class="h-full bg-amber-400 w-[20%]" title="Moderate (101-200)"></div>
+              <div class="h-full bg-orange-500 w-[20%]" title="Poor (201-300)"></div>
+              <div class="h-full bg-rose-500 w-[20%]" title="Very Poor (301-400)"></div>
+              <div class="h-full bg-red-950 w-[20%]" title="Severe (401-500)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meteorological Dispersion Factors Card (5 Cols) -->
+        <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="cloud-sun" class="w-4 h-4 text-skybrand-600"></i>
+                Dispersion Meteorology
+              </h3>
+              <span class="text-[10px] text-slate-400">Open-Meteo Weather API</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">
+              Wind speed and thermal stability govern the dilution and vertical dispersion of particulate matter in the planetary boundary layer.
+            </p>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3 bg-slate-50 rounded-xl text-center border border-slate-100">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Temperature</div>
+                <div id="dash-weather-temp" class="text-lg font-black text-slate-800 mt-1">--°C</div>
+                <div class="text-[10px] text-slate-500">Ambient 2m</div>
+              </div>
+
+              <div class="p-3 bg-slate-50 rounded-xl text-center border border-slate-100">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Humidity</div>
+                <div id="dash-weather-humidity" class="text-lg font-black text-slate-800 mt-1">--%</div>
+                <div class="text-[10px] text-slate-500">Aerosol growth</div>
+              </div>
+
+              <div class="p-3 bg-slate-50 rounded-xl text-center border border-slate-100">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Wind Speed</div>
+                <div id="dash-weather-wind" class="text-lg font-black text-slate-800 mt-1">-- km/h</div>
+                <div class="text-[10px] text-slate-500">Dispersion rate</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-medium">Need immediate clinical guidance?</span>
+            <a href="#health" data-view-target="health-view" class="text-forest-700 font-bold hover:underline flex items-center gap-1">
+              Health Advisory &rarr;
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 6 Primary Air Pollutants Grid -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-slate-900">Primary Atmospheric Pollutants</h3>
+          <span class="text-xs text-slate-500 font-medium">Units: Concentration (µg/m³ or mg/m³)</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          
+          <!-- 1. PM2.5 Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-mono">PM2.5</span>
+              <span id="dash-pm2_5-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Fine Particulate Matter (≤2.5 µm)</h4>
+            <div id="dash-pm2_5-val" class="text-2xl font-black text-slate-900 my-2">-- µg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-pm2_5-bar" class="h-full bg-rose-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 24h limit: <strong>60 µg/m³</strong>. Penetrates deep into alveoli and bloodstream.</p>
+          </div>
+
+          <!-- 2. PM10 Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-mono">PM10</span>
+              <span id="dash-pm10-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Respirable Particulate Matter (≤10 µm)</h4>
+            <div id="dash-pm10-val" class="text-2xl font-black text-slate-900 my-2">-- µg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-pm10-bar" class="h-full bg-amber-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 24h limit: <strong>100 µg/m³</strong>. Road dust, construction debris, fly ash.</p>
+          </div>
+
+          <!-- 3. Carbon Monoxide Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-mono">CO</span>
+              <span id="dash-co-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Carbon Monoxide</h4>
+            <div id="dash-co-val" class="text-2xl font-black text-slate-900 my-2">-- mg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-co-bar" class="h-full bg-purple-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 8h limit: <strong>2.0 mg/m³</strong>. Product of incomplete fuel combustion.</p>
+          </div>
+
+          <!-- 4. Nitrogen Dioxide Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono">NO₂</span>
+              <span id="dash-no2-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Nitrogen Dioxide</h4>
+            <div id="dash-no2-val" class="text-2xl font-black text-slate-900 my-2">-- µg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-no2-bar" class="h-full bg-blue-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 24h limit: <strong>80 µg/m³</strong>. Vehicular exhaust and thermal power plants.</p>
+          </div>
+
+          <!-- 5. Sulphur Dioxide Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono">SO₂</span>
+              <span id="dash-so2-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Sulphur Dioxide</h4>
+            <div id="dash-so2-val" class="text-2xl font-black text-slate-900 my-2">-- µg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-so2-bar" class="h-full bg-emerald-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 24h limit: <strong>80 µg/m³</strong>. Coal burning, industrial boilers and refineries.</p>
+          </div>
+
+          <!-- 6. Ozone Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-hover">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-pink-50 text-pink-700 font-mono">O₃</span>
+              <span id="dash-o3-status" class="text-[11px] font-semibold text-slate-500">--</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Ground-Level Ozone</h4>
+            <div id="dash-o3-val" class="text-2xl font-black text-slate-900 my-2">-- µg/m³</div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-2">
+              <div id="dash-o3-bar" class="h-full bg-pink-500 progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Standard CPCB 8h limit: <strong>100 µg/m³</strong>. Photochemical reaction of NOx and VOCs under sunlight.</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 3: INTERACTIVE AIR POLLUTION MAP -->
+    <!-- ======================================================================= -->
+    <div id="map-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-700">GIS Spatial Intelligence</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Interactive Air Pollution Map</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Explore ambient air quality across India and major international hubs. Click anywhere on the map to query coordinates directly.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-detect-location px-3.5 py-2 bg-forest-700 hover:bg-forest-800 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="crosshair" class="w-4 h-4"></i> Center on My Location
+          </button>
+        </div>
+      </div>
+
+      <!-- Leaflet Map Container -->
+      <div class="relative bg-white rounded-2xl p-2 border border-slate-200 shadow-md">
+        <div id="air-quality-map"></div>
+      </div>
+
+      <!-- Map Legend & Scientific Attribution Notice -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- Legend (8 Cols) -->
+        <div class="md:col-span-8 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">CPCB National AQI Map Legend</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center text-xs">
+            <div class="p-2 rounded bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-800">Good</div>
+              <div class="text-[10px] text-emerald-600">0 – 50</div>
+            </div>
+            <div class="p-2 rounded bg-lime-50 border border-lime-200">
+              <div class="font-bold text-lime-800">Satisfactory</div>
+              <div class="text-[10px] text-lime-600">51 – 100</div>
+            </div>
+            <div class="p-2 rounded bg-amber-50 border border-amber-200">
+              <div class="font-bold text-amber-800">Moderate</div>
+              <div class="text-[10px] text-amber-600">101 – 200</div>
+            </div>
+            <div class="p-2 rounded bg-orange-50 border border-orange-200">
+              <div class="font-bold text-orange-800">Poor</div>
+              <div class="text-[10px] text-orange-600">201 – 300</div>
+            </div>
+            <div class="p-2 rounded bg-rose-50 border border-rose-200">
+              <div class="font-bold text-rose-800">Very Poor</div>
+              <div class="text-[10px] text-rose-600">301 – 400</div>
+            </div>
+            <div class="p-2 rounded bg-red-100 border border-red-300">
+              <div class="font-bold text-red-950">Severe</div>
+              <div class="text-[10px] text-red-800">401 – 500</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scientific Attribution Disclaimer (4 Cols) -->
+        <div class="md:col-span-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-[11px] text-slate-500 leading-relaxed flex flex-col justify-center">
+          <div class="font-bold text-slate-700 flex items-center gap-1 mb-1">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-600"></i> Attribution Notice
+          </div>
+          <p>
+            Map telemetry is retrieved from Open-Meteo and the Copernicus Atmosphere Monitoring Service (CAMS) atmospheric chemical dispersion model. It represents spatial atmospheric simulations, not local raw physical monitoring station hardware.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 4: AIR QUALITY ANALYTICS & TRENDS -->
+    <!-- ======================================================================= -->
+    <div id="analytics-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-700">Predictive & Historical Analytics</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Air Quality Analytics: <span class="current-city-name text-purple-800">New Delhi</span></h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Diurnal 36-hour continuous trend lines, particulate variance, and multi-city benchmarks powered by Chart.js.
+          </p>
+        </div>
+        <button onclick="window.App.refreshAnalyticsCharts()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Charts
+        </button>
+      </div>
+
+      <!-- Chart Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Chart 1: Hourly AQI Trend (8 Cols) -->
+        <div class="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">36-Hour Diurnal AQI Trend</h4>
+              <p class="text-xs text-slate-400">Past 12 hours + Next 24 hours forecast</p>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold">Continuous Model</span>
+          </div>
+          <div class="h-72 w-full">
+            <canvas id="chart-hourly-aqi"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Pollutant Distribution Doughnut (4 Cols) -->
+        <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">Pollutant Sub-Index Breakdown</h4>
+              <p class="text-xs text-slate-400">Relative contribution to overall AQI</p>
+            </div>
+          </div>
+          <div class="h-64 w-full flex items-center justify-center">
+            <canvas id="chart-pollutant-donut"></canvas>
+          </div>
+          <div class="text-[10px] text-slate-400 text-center border-t pt-2 mt-2">
+            Highest sub-index determines overall CPCB AQI
+          </div>
+        </div>
+
+        <!-- Chart 3: PM2.5 vs PM10 Particulate Matter Variation (6 Cols) -->
+        <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">Particulate Matter Variation (PM2.5 vs PM10)</h4>
+              <p class="text-xs text-slate-400">Hourly concentration comparison (µg/m³)</p>
+            </div>
+          </div>
+          <div class="h-72 w-full">
+            <canvas id="chart-particulate"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: Multi-City Comparative Bar Chart (6 Cols) -->
+        <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800">Regional & Global City Benchmark</h4>
+              <p class="text-xs text-slate-400">Live comparative particulate concentrations</p>
+            </div>
+          </div>
+          <div class="h-72 w-full">
+            <canvas id="chart-city-comparison"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 5: HEALTH ADVISORY SYSTEM -->
+    <!-- ======================================================================= -->
+    <div id="health-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Environmental Epidemiology</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Clinical Health Advisory System</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Personalized public health recommendations mapped to current ambient pollution in <strong class="current-city-name text-slate-800">New Delhi</strong>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">
+            CPCB AQI: <strong id="health-aqi-number" class="text-slate-900">--</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Current City Health Condition Status Banner -->
+      <div id="health-category-banner" class="p-6 rounded-2xl border-l-8 bg-amber-50 border-amber-500 shadow-sm transition">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Current Air Quality Classification</span>
+            <h3 id="health-category-title" class="text-2xl font-black text-slate-900 mt-0.5">Moderate</h3>
+          </div>
+        </div>
+        <p id="health-general-advice" class="text-sm text-slate-700 mt-3 font-medium leading-relaxed">
+          Loading comprehensive health evaluation...
+        </p>
+      </div>
+
+      <!-- Detailed Demographic Risk Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- Card 1: Children & Senior Citizens -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center mb-4">
+            <i data-lucide="baby" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Children & Senior Citizens</h4>
+          <p id="health-children-elderly" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Developing lungs and reduced cellular immune responses make children and elderly citizens particularly susceptible.
+          </p>
+        </div>
+
+        <!-- Card 2: Sensitive Respiratory & Cardiac Groups -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mb-4">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Asthma, COPD & Cardiac Patients</h4>
+          <p id="health-sensitive-advice" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Fine PM2.5 exacerbates bronchospasm and elevates systemic arterial inflammatory markers.
+          </p>
+        </div>
+
+        <!-- Card 3: Outdoor Exercise & Sports -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
+            <i data-lucide="bike" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Outdoor Workouts & Jogging</h4>
+          <p id="health-outdoor-advice" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            During heavy exertion, minute ventilation volume increases by up to 10-fold, pulling deep particulate deposits.
+          </p>
+        </div>
+
+        <!-- Card 4: Mask & PPE Guidelines -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-skybrand-100 text-skybrand-700 flex items-center justify-center mb-4">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Respiratory Protection (Masks)</h4>
+          <p id="health-mask-guidance" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            N95 / FFP2 respirators with airtight seal filter ≥95% of fine particulate matter. Standard cloth masks do not trap PM2.5.
+          </p>
+        </div>
+
+        <!-- Card 5: Indoor Ventilation Protocol -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center mb-4">
+            <i data-lucide="home" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Indoor Home Ventilation</h4>
+          <p id="health-ventilation-guidance" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Avoid early morning ventilation when thermal inversion traps exhaust at ground level. Ventilate during afternoon dispersion.
+          </p>
+        </div>
+
+        <!-- Card 6: Air Purifiers & Filters -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-hover">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-4">
+            <i data-lucide="wind" class="w-5 h-5"></i>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">Air Purifiers & Plants</h4>
+          <p id="health-purifier-guidance" class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Deploy True HEPA H13 filtration units and indoor NASA clean air plants (Snake Plant, Areca Palm) in sealed bedrooms.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Legal & Medical Disclaimer -->
+      <div class="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-500 text-center">
+        <strong>DISCLAIMER:</strong> This health advisory is compiled for academic and environmental awareness purposes in accordance with CPCB NAQI and WHO guidelines. It does not constitute medical diagnosis or replace personalized medical counsel from licensed physicians.
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 6: POLLUTION AWARENESS & EVS SYLLABUS -->
+    <!-- ======================================================================= -->
+    <div id="awareness-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Environmental Studies (EVS) Curriculum</span>
+        <h2 class="text-2xl font-black text-slate-900 mt-0.5">Air Pollution Awareness & Ecological Sciences</h2>
+        <p class="text-xs text-slate-500 mt-1">
+          Academic syllabus coverage: pollutant classifications, emission mechanics, ecological repercussions, and mitigation technologies.
+        </p>
+      </div>
+
+      <!-- Syllabus Topics Section (Tabs/Grid) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- A. Types of Air Pollution -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-black">A</div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Types of Air Pollutants</h3>
+              <p class="text-xs text-slate-400">Primary vs. Secondary Classification</p>
+            </div>
+          </div>
+          <div class="space-y-3 text-xs text-slate-600">
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">1. Particulate Matter (PM2.5 & PM10):</strong>
+              Microscopic solid and liquid droplets suspended in the atmosphere originating from combustion, tire wear, and construction dust.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">2. Gaseous Combustion Oxides (CO, NOx, SO₂):</strong>
+              Nitrogen Oxides from vehicle cylinders, Carbon Monoxide from starved fuel burning, and Sulphur Oxides from coal thermal plants.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">3. Ground-Level Photochemical Ozone (O₃):</strong>
+              Formed through solar radiation acting on precursor volatile organic compounds (VOCs) and nitrogen oxides.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">4. Indoor Air Pollutants:</strong>
+              Biomass cookstoves, cigarette smoke, off-gassing formaldehyde from furniture adhesives, and radioactive radon gas.
+            </div>
+          </div>
+        </div>
+
+        <!-- B. Root Causes -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-skybrand-100 text-skybrand-800 flex items-center justify-center font-black">B</div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Root Causes & Anthropogenic Drivers</h3>
+              <p class="text-xs text-slate-400">Emission Sectors & Industrial Practices</p>
+            </div>
+          </div>
+          <div class="space-y-3 text-xs text-slate-600">
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">1. Vehicular Fleet Expansion:</strong>
+              Exponential rise in private internal combustion vehicles, heavy diesel haulage, and idling in traffic bottlenecks.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">2. Thermal Power Generation:</strong>
+              Sub-critical coal plants without modern Flue-Gas Desulfurization (FGD) or high-efficiency electrostatic precipitators.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">3. Open Biomass & Crop Residue Burning:</strong>
+              Post-harvest paddy stubble combustion in northern India emitting massive plumes of black carbon, VOCs, and particulates.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">4. Construction & Road Resuspension:</strong>
+              Unshielded earthworks, demolition debris, and dry road sweeping without dust suppression misting.
+            </div>
+          </div>
+        </div>
+
+        <!-- C. Ecological & Health Effects -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center font-black">C</div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Ecological & Human Health Impacts</h3>
+              <p class="text-xs text-slate-400">Systemic & Biospheric Consequences</p>
+            </div>
+          </div>
+          <div class="space-y-3 text-xs text-slate-600">
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">1. Pulmonary & Cardiovascular Morbidity:</strong>
+              Long-term exposure triggers chronic obstructive pulmonary disease (COPD), ischemic heart disease, and pediatric asthma.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">2. Acid Deposition (Acid Rain):</strong>
+              Atmospheric conversion of SO₂ and NO₂ into sulfurous and nitric acids, acidifying freshwater lakes and stripping soil nutrients.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">3. Crop Yield Degradation:</strong>
+              Ground ozone oxidizes foliar plant tissue, causing necrosis, reduced photosynthesis, and billions in agricultural losses.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">4. Radiative Forcing & Climate Change:</strong>
+              Black carbon (soot) absorbs solar radiation and accelerates Himalayan glacier retreat when deposited on ice.
+            </div>
+          </div>
+        </div>
+
+        <!-- D. Mitigation & Sustainable Solutions -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center font-black">D</div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Prevention & Sustainable Solutions</h3>
+              <p class="text-xs text-slate-400">Engineering Interventions & Policy</p>
+            </div>
+          </div>
+          <div class="space-y-3 text-xs text-slate-600">
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">1. Mass Rapid Transit & EV Adoption:</strong>
+              Electric bus fleets, dense metro rail grids, and renewable-powered EV charging infrastructure.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">2. Circular Biomass Utilization:</strong>
+              Converting paddy crop residue into compressed bio-gas (CBG), biomass pellets, and biochar soil enhancers.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">3. Miyawaki Urban Green Belts:</strong>
+              Planting dense native forests (Peepal, Neem, Banyan) along traffic corridors to act as physical particulate sinks.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <strong class="text-slate-800 block mb-0.5">4. Strict Industrial CEMS Compliance:</strong>
+              Continuous Emission Monitoring Systems (CEMS) directly connected to CPCB central servers for real-time penalty enforcement.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INTERACTIVE AIR QUALITY QUIZ FOR COLLEGE VIVA -->
+      <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+              <i data-lucide="help-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Interactive Air IQ Quiz</h3>
+              <p class="text-xs text-slate-400">Test your comprehension of environmental regulations and particulate chemistry.</p>
+            </div>
+          </div>
+          <span class="text-xs font-mono font-bold text-forest-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">Viva Demonstration</span>
+        </div>
+
+        <div id="quiz-container" class="max-w-2xl mx-auto">
+          <!-- Dynamically populated by js/app.js -->
+        </div>
+      </div>
+
+      <!-- ECO ACTION PLEDGES -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Take an Eco Action Pledge</h3>
+            <p class="text-xs text-slate-500">Every individual commitment compounds into community air quality improvement.</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-400">Your Active Pledges:</span>
+            <div id="eco-pledge-counter" class="text-2xl font-black text-forest-700">0</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
+            <div class="text-xs text-slate-700 mb-3">
+              <strong class="block text-slate-900 font-bold mb-1">Transit Commute</strong>
+              I pledge to use metro rail or public bus for my daily travel at least twice every week.
+            </div>
+            <button data-pledge-id="pledge_transit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+              Take This Pledge
+            </button>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
+            <div class="text-xs text-slate-700 mb-3">
+              <strong class="block text-slate-900 font-bold mb-1">Zero Waste Burning</strong>
+              I pledge never to burn dry leaves or plastic waste and report open burning incidents in my neighborhood.
+            </div>
+            <button data-pledge-id="pledge_burning" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+              Take This Pledge
+            </button>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
+            <div class="text-xs text-slate-700 mb-3">
+              <strong class="block text-slate-900 font-bold mb-1">AC at 24°C</strong>
+              I pledge to keep my home air conditioner set at 24°C or above to conserve thermal grid power.
+            </div>
+            <button data-pledge-id="pledge_ac" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+              Take This Pledge
+            </button>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-between">
+            <div class="text-xs text-slate-700 mb-3">
+              <strong class="block text-slate-900 font-bold mb-1">Plant Native Trees</strong>
+              I pledge to plant and nurture at least 2 native air-purifying saplings (Neem or Peepal) this year.
+            </div>
+            <button data-pledge-id="pledge_tree" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+              Take This Pledge
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 7: CARBON FOOTPRINT CALCULATOR -->
+    <!-- ======================================================================= -->
+    <div id="calculator-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Ecological Carbon Accounting</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Personal Carbon Footprint Calculator</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Empirically parameterized using Central Electricity Authority (CEA) grid baseline factor (0.71 kg CO₂/kWh) and IPCC Tier 1 mobile factors.
+          </p>
+        </div>
+        <button id="btn-run-calculator" class="px-5 py-2.5 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recalculate
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Calculator Inputs Form (6 Cols) -->
+        <div class="lg:col-span-6 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <h3 class="text-base font-bold text-slate-800 border-b pb-3">Input Lifestyle Activity Data</h3>
+
+          <!-- Commute Distance & Vehicle Type -->
+          <div class="space-y-3">
+            <label class="block text-xs font-bold text-slate-700">Daily Commute Distance & Primary Vehicle</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <span class="text-[11px] text-slate-500">Daily Roundtrip (km):</span>
+                <input id="calc-commute-km" type="number" min="0" max="300" value="18"
+                       class="calc-input-field w-full mt-1 p-2.5 rounded-lg border border-slate-300 text-xs font-bold focus:border-forest-600 focus:outline-none" />
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-500">Vehicle Type:</span>
+                <select id="calc-vehicle-type" class="calc-input-field w-full mt-1 p-2.5 rounded-lg border border-slate-300 text-xs font-semibold focus:border-forest-600 focus:outline-none bg-white">
+                  <option value="petrolCar">Petrol Car (~0.170 kg/km)</option>
+                  <option value="dieselCar">Diesel Car (~0.165 kg/km)</option>
+                  <option value="evCar">Electric Vehicle (~0.053 kg/km)</option>
+                  <option value="motorcycle">Motorcycle / Scooter (~0.075 kg/km)</option>
+                  <option value="cngAuto">CNG Auto Rickshaw (~0.065 kg/km)</option>
+                  <option value="bus">Public City Bus (~0.038 kg/km)</option>
+                  <option value="metroTrain">Metro Train (~0.018 kg/km)</option>
+                  <option value="bicycleWalk">Bicycle / Walking (Zero Emission)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carpooling -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Average Carpool / Vehicle Occupancy</label>
+            <select id="calc-carpool" class="calc-input-field w-full p-2.5 rounded-lg border border-slate-300 text-xs font-semibold focus:border-forest-600 focus:outline-none bg-white">
+              <option value="1">1 Person (Solo Driver)</option>
+              <option value="2">2 Persons (Shared Carpool)</option>
+              <option value="3">3 Persons</option>
+              <option value="4">4+ Persons</option>
+            </select>
+          </div>
+
+          <!-- Electricity Consumption -->
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-xs font-bold text-slate-700">Monthly Household Electricity (kWh)</label>
+              <span class="text-[11px] text-slate-400">Check power bill units</span>
+            </div>
+            <input id="calc-electricity-kwh" type="number" min="0" max="3000" value="180"
+                   class="calc-input-field w-full p-2.5 rounded-lg border border-slate-300 text-xs font-bold focus:border-forest-600 focus:outline-none" />
+          </div>
+
+          <!-- LPG Cylinders -->
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-xs font-bold text-slate-700">Monthly Domestic Cooking Gas (14.2 kg LPG Cylinders)</label>
+            </div>
+            <input id="calc-lpg-cylinders" type="number" step="0.5" min="0" max="10" value="1"
+                   class="calc-input-field w-full p-2.5 rounded-lg border border-slate-300 text-xs font-bold focus:border-forest-600 focus:outline-none" />
+          </div>
+
+          <!-- Flights & Diet -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Annual Flight Hours</label>
+              <input id="calc-flight-hours" type="number" min="0" max="200" value="4"
+                     class="calc-input-field w-full p-2.5 rounded-lg border border-slate-300 text-xs font-bold focus:border-forest-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Dietary Pattern</label>
+              <select id="calc-diet" class="calc-input-field w-full p-2.5 rounded-lg border border-slate-300 text-xs font-semibold focus:border-forest-600 focus:outline-none bg-white">
+                <option value="vegetarian">Vegetarian (~1050 kg/yr)</option>
+                <option value="omnivore">Mixed / Non-Veg (~1500 kg/yr)</option>
+                <option value="vegan">Plant-Based / Vegan (~750 kg/yr)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calculator Results & Insights (6 Cols) -->
+        <div class="lg:col-span-6 space-y-6">
+          
+          <!-- Primary Metric Card -->
+          <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Estimated Annual Carbon Footprint</span>
+            <div class="flex items-baseline gap-3 my-2">
+              <span id="calc-res-annual-tons" class="text-5xl font-black text-slate-900 leading-none">-- Tons</span>
+              <span class="text-xs font-semibold text-slate-500">CO₂e / year</span>
+            </div>
+
+            <!-- Benchmark Badge -->
+            <div class="mt-3">
+              <span id="calc-res-rating" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                Evaluating...
+              </span>
+            </div>
+
+            <!-- Daily & Monthly Breakdown -->
+            <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100 mt-5 text-center">
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Daily</span>
+                <div id="calc-res-daily-kg" class="text-sm font-bold text-slate-800 mt-0.5">-- kg</div>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Monthly</span>
+                <div id="calc-res-monthly-kg" class="text-sm font-bold text-slate-800 mt-0.5">-- kg</div>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Tree Offset</span>
+                <div id="calc-res-trees" class="text-sm font-bold text-emerald-700 mt-0.5">-- Trees</div>
+              </div>
+            </div>
+
+            <!-- Category Percentages Bar -->
+            <div class="mt-6 space-y-2 text-xs">
+              <div class="font-bold text-slate-700 mb-1">Emissions Source Contribution:</div>
+              
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span>Transportation Commute:</span>
+                  <span id="calc-txt-transport" class="font-bold">--%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div id="calc-bar-transport" class="h-full bg-sky-500 progress-bar-fill" style="width: 30%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span>Household Electricity (Grid):</span>
+                  <span id="calc-txt-electricity" class="font-bold">--%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div id="calc-bar-electricity" class="h-full bg-amber-500 progress-bar-fill" style="width: 30%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span>Cooking Fuel (LPG):</span>
+                  <span id="calc-txt-cooking" class="font-bold">--%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div id="calc-bar-cooking" class="h-full bg-orange-500 progress-bar-fill" style="width: 15%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span>Aviation Flights:</span>
+                  <span id="calc-txt-flights" class="font-bold">--%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div id="calc-bar-flights" class="h-full bg-purple-500 progress-bar-fill" style="width: 15%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                  <span>Dietary Lifecycle:</span>
+                  <span id="calc-txt-diet" class="font-bold">--%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div id="calc-bar-diet" class="h-full bg-emerald-500 progress-bar-fill" style="width: 10%;"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Actionable Reduction Recommendations -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-800">Targeted Decarbonization Roadmap</h4>
+            <div id="calc-recommendations-list" class="space-y-3">
+              <!-- Dynamically populated by js/app.js -->
+            </div>
+            <div class="text-[10px] text-slate-400 text-center border-t pt-2">
+              Note: This calculator outputs academic estimates for educational EVS coursework, not certified carbon audits.
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 8: CITIZEN POLLUTION REPORTING FEATURE -->
+    <!-- ======================================================================= -->
+    <div id="report-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Citizen Science & Participatory Sensing</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Report Environmental Pollution Incident</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Empowering residents to document and report open garbage burning, industrial plumes, and construction dust. Reports are stored in our Supabase cloud database.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="#admin" data-view-target="admin-view" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> Admin Audit Log
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Submission Form (7 Cols) -->
+        <div class="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm">
+          <form id="pollution-report-form" class="space-y-5">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Your Name (Optional)</label>
+                <input id="report-name" type="text" placeholder="Anonymous Citizen"
+                       class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:border-forest-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Pollution Category <span class="text-rose-500">*</span></label>
+                <select id="report-category" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-semibold focus:border-forest-600 focus:outline-none bg-white">
+                  <option value="garbage_burning">Open Garbage & Biomass Burning</option>
+                  <option value="vehicular_pollution">Heavy Vehicular / Smoke Emission</option>
+                  <option value="industrial_emission">Industrial Chimney / Toxic Smoke</option>
+                  <option value="construction_dust">Uncovered Construction & Demolition Dust</option>
+                  <option value="crop_residue">Stubble / Agricultural Residue Burning</option>
+                  <option value="other">Other Environmental Hazard</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Severity Selector -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estimated Incident Severity <span class="text-rose-500">*</span></label>
+              <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                <label class="p-2 border rounded-lg cursor-pointer hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <input type="radio" name="severity" value="Low" class="accent-forest-700" />
+                  <span>Low</span>
+                </label>
+                <label class="p-2 border rounded-lg cursor-pointer hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <input type="radio" name="severity" value="Medium" checked class="accent-forest-700" />
+                  <span class="font-bold text-amber-700">Medium</span>
+                </label>
+                <label class="p-2 border rounded-lg cursor-pointer hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <input type="radio" name="severity" value="High" class="accent-forest-700" />
+                  <span class="font-bold text-orange-700">High</span>
+                </label>
+                <label class="p-2 border rounded-lg cursor-pointer hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <input type="radio" name="severity" value="Critical" class="accent-forest-700" />
+                  <span class="font-bold text-rose-700">Critical</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Location & Auto GPS -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700">Incident Location / Address <span class="text-rose-500">*</span></label>
+                <button type="button" id="btn-report-autoloc" class="text-xs text-forest-700 font-bold hover:underline flex items-center gap-1">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Auto-detect GPS
+                </button>
+              </div>
+              <input id="report-location" type="text" required placeholder="e.g., Near Ring Road flyover, Sector 18, Noida"
+                     class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:border-forest-600 focus:outline-none" />
+              <div class="grid grid-cols-2 gap-2 mt-2">
+                <input id="report-lat" type="text" placeholder="Latitude (optional)" class="p-2 rounded border border-slate-200 text-[11px] font-mono text-slate-500 bg-slate-50" readonly />
+                <input id="report-lon" type="text" placeholder="Longitude (optional)" class="p-2 rounded border border-slate-200 text-[11px] font-mono text-slate-500 bg-slate-50" readonly />
+              </div>
+            </div>
+
+            <!-- Incident Description -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Detailed Description of Incident <span class="text-rose-500">*</span></label>
+              <textarea id="report-description" rows="3" required placeholder="Describe source of smoke, approximate duration, color/odor, and impact on pedestrians..."
+                        class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:border-forest-600 focus:outline-none"></textarea>
+            </div>
+
+            <!-- Photograph Evidence Upload -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Attach Photograph Evidence (Optional)</label>
+              <div class="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-slate-300 transition">
+                <input id="report-photo-input" type="file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-50 file:text-forest-700 hover:file:bg-forest-100 cursor-pointer" />
+                <img id="report-photo-preview" src="#" alt="Incident Evidence Preview" class="hidden mt-3 max-h-40 mx-auto rounded-lg border border-slate-200 shadow-sm object-cover" />
+              </div>
+            </div>
+
+            <!-- Disclaimer Notice -->
+            <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-100">
+              <strong>Notice:</strong> This form is part of an academic environmental awareness project. Submissions are documented for civic education and student demonstration and are not directly routed to emergency municipal or police dispatch.
+            </div>
+
+            <!-- Submit Button -->
+            <button id="btn-submit-report" type="submit" class="w-full py-3 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-xl text-sm shadow-md transition">
+              Submit Environmental Report
+            </button>
+
+          </form>
+        </div>
+
+        <!-- Recent Community Reports Feed (5 Cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">Recent Community Incident Feed</h3>
+            <span class="text-xs text-slate-400">Live Database Feed</span>
+          </div>
+
+          <div id="public-reports-feed" class="space-y-3">
+            <!-- Dynamically populated by js/app.js -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 9: ADMIN AUDIT & REPORT MANAGEMENT DASHBOARD -->
+    <!-- ======================================================================= -->
+    <div id="admin-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <!-- Admin Login Gate View (Shown when not authenticated) -->
+      <div id="admin-login-view" class="max-w-md mx-auto bg-white p-8 rounded-2xl border border-slate-200 shadow-xl my-12 text-center space-y-5">
+        <div class="w-14 h-14 rounded-2xl bg-forest-100 text-forest-800 flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <h3 class="text-xl font-black text-slate-900">Admin Demonstration Portal</h3>
+          <p class="text-xs text-slate-500 mt-1">Authenticate to inspect submitted reports, update investigation status, and export audits.</p>
+        </div>
+
+        <form id="admin-login-form" onsubmit="event.preventDefault(); const res = AdminDashboard.login(document.getElementById('admin-passcode-input').value); if(res.success){ AdminDashboard.renderDashboard(); window.App.showToast('Admin session unlocked', 'success'); } else { window.App.showToast(res.message, 'error'); }" class="space-y-3">
+          <input id="admin-passcode-input" type="password" placeholder="Enter Demo Passcode (admin2026)"
+                 class="w-full p-2.5 text-center rounded-lg border border-slate-300 text-sm font-mono focus:border-forest-600 focus:outline-none" />
+          <button type="submit" class="w-full py-2.5 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow transition">
+            Unlock Admin Console
+          </button>
+        </form>
+
+        <p class="text-[11px] text-slate-400">
+          Faculty / Evaluator Viva Passcode: <code class="bg-slate-100 px-1 py-0.5 rounded font-mono text-slate-700">admin2026</code>
+        </p>
+      </div>
+
+      <!-- Admin Main Dashboard Pane (Shown after passcode verified) -->
+      <div id="admin-dashboard-view" class="hidden space-y-8">
+        
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Project Demonstration Control Room</span>
+            <h2 class="text-2xl font-black text-slate-900 mt-0.5">Pollution Reports Administration</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Real-time audit log of citizen reports, severity tracking, and municipal review status.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="AdminDashboard.exportToCsv()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+            <button onclick="AdminDashboard.logout(); AdminDashboard.renderDashboard();" class="px-3.5 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-semibold transition">
+              Lock Session
+            </button>
+          </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+            <span class="text-xs text-slate-400 font-bold uppercase">Total Reports</span>
+            <div id="admin-stat-total" class="text-2xl font-black text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+            <span class="text-xs text-amber-600 font-bold uppercase">Pending Review</span>
+            <div id="admin-stat-pending" class="text-2xl font-black text-amber-600 mt-1">0</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+            <span class="text-xs text-blue-600 font-bold uppercase">Investigating</span>
+            <div id="admin-stat-investigating" class="text-2xl font-black text-blue-600 mt-1">0</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+            <span class="text-xs text-emerald-600 font-bold uppercase">Resolved / Action</span>
+            <div id="admin-stat-resolved" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+            <span class="text-xs text-rose-600 font-bold uppercase">Critical Severity</span>
+            <div id="admin-stat-critical" class="text-2xl font-black text-rose-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Chart & Filters -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <h4 class="text-sm font-bold text-slate-800 mb-2">Reports by Category</h4>
+            <div class="h-56 w-full flex items-center justify-center">
+              <canvas id="admin-category-chart"></canvas>
+            </div>
+            <div class="text-[11px] text-slate-400 text-center mt-2">
+              Distribution across monitored pollution categories
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div class="flex-1">
+                <input id="admin-search-input" oninput="AdminDashboard.applyFilters()" type="text" placeholder="Search by Tracking ID, location, or reporter..."
+                       class="w-full p-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-forest-600" />
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="admin-filter-category" onchange="AdminDashboard.applyFilters()" class="p-2.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="all">All Categories</option>
+                  <option value="garbage_burning">Garbage Burning</option>
+                  <option value="vehicular_pollution">Vehicular</option>
+                  <option value="industrial_emission">Industrial</option>
+                  <option value="construction_dust">Construction</option>
+                  <option value="crop_residue">Crop Residue</option>
+                  <option value="other">Other</option>
+                </select>
+
+                <select id="admin-filter-status" onchange="AdminDashboard.applyFilters()" class="p-2.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="all">All Statuses</option>
+                  <option value="Pending Review">Pending Review</option>
+                  <option value="Under Investigation">Under Investigation</option>
+                  <option value="Action Taken / Resolved">Resolved</option>
+                  <option value="Dismissed">Dismissed</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Table of Reports -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                    <th class="px-4 py-2.5">ID</th>
+                    <th class="px-4 py-2.5">Category & Reporter</th>
+                    <th class="px-4 py-2.5">Location</th>
+                    <th class="px-4 py-2.5 text-center">Severity</th>
+                    <th class="px-4 py-2.5 text-center">Status</th>
+                    <th class="px-4 py-2.5">Timestamp</th>
+                    <th class="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-reports-tbody">
+                  <!-- Dynamically populated by js/admin.js -->
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW 10: ABOUT COLLEGE PROJECT SPECIFICATION -->
+    <!-- ======================================================================= -->
+    <div id="about-view" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold font-mono">B.Tech Engineering Project</span>
+            <span class="text-xs text-slate-400 font-semibold">Course Code: EVS-204</span>
+          </div>
+          <h2 class="text-3xl font-black text-slate-900">AirCare – Smart Air Pollution Monitoring System</h2>
+          <p class="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
+            An engineering capstone project designed to bridge physical atmospheric data science, open APIs, and participatory environmental civic action.
+          </p>
+        </div>
+        <div class="shrink-0 w-full md:w-auto flex flex-col sm:flex-row items-center gap-2">
+          <a href="AirCare_Project_Report.pdf" download="AirCare_Project_Report.pdf" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-forest-700 to-forest-800 hover:from-forest-800 hover:to-forest-900 text-white font-bold rounded-xl text-xs shadow-md transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Project Report (PDF)</span>
+          </a>
+          <a href="AirCare_Project_Presentation.pptx" download="AirCare_Project_Presentation.pptx" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-skybrand-600 to-skybrand-700 hover:from-skybrand-700 hover:to-skybrand-800 text-white font-bold rounded-xl text-xs shadow-md transition">
+            <i data-lucide="presentation" class="w-4 h-4"></i>
+            <span>Viva PPT Deck (14 Slides)</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left: Project Specification (8 Cols) -->
+        <div class="lg:col-span-8 space-y-6">
+          
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-base font-bold text-slate-900 border-b pb-2 flex items-center gap-2">
+              <i data-lucide="target" class="w-4 h-4 text-forest-700"></i> Problem Statement & Project Objectives
+            </h3>
+            <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+              <p>
+                <strong>Problem Statement:</strong> Rapid urbanization, motorization, and industrial emissions have severely deteriorated urban air quality, resulting in millions of preventable respiratory illnesses. Despite massive public concern, citizens frequently lack localized, actionable air quality data combined with practical steps for personal exposure reduction.
+              </p>
+              <p>
+                <strong>Objectives:</strong>
+              </p>
+              <ul class="list-disc pl-5 space-y-1">
+                <li>To ingest real-time atmospheric telemetry via the Open-Meteo Air Quality & Weather API for Indian and global cities.</li>
+                <li>To rigorously compute the Central Pollution Control Board (CPCB) National Air Quality Index (NAQI) using official sub-index formulas and concentration breakpoints.</li>
+                <li>To render interactive spatial maps and multi-pollutant diurnal charts using Leaflet.js and Chart.js.</li>
+                <li>To deliver automated epidemiological health advisories stratified by demographic vulnerability.</li>
+                <li>To provide an interactive carbon footprint calculator based on documented CEA grid emission factors and citizen incident reporting with Supabase cloud persistence.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Technologies & APIs -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-base font-bold text-slate-900 border-b pb-2 flex items-center gap-2">
+              <i data-lucide="cpu" class="w-4 h-4 text-forest-700"></i> Technologies & System Architecture
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div class="p-3 bg-slate-50 rounded-lg">
+                <strong class="text-slate-900 block font-bold mb-1">Frontend Layer:</strong>
+                HTML5, CSS3, Tailwind CSS CDN, Lucide Vector Icons, Vanilla ES6+ Modular JavaScript architecture.
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg">
+                <strong class="text-slate-900 block font-bold mb-1">Visualization & GIS:</strong>
+                Leaflet.js 1.9.4 with OpenStreetMap raster tiles, Chart.js 4.4.1 for interactive time-series plots.
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg">
+                <strong class="text-slate-900 block font-bold mb-1">External Data APIs:</strong>
+                Open-Meteo Air Quality API (CAMS / Copernicus atmospheric model), Open-Meteo Geocoding API, Browser Geolocation API.
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg">
+                <strong class="text-slate-900 block font-bold mb-1">Database & Persistence:</strong>
+                Supabase PostgreSQL with Row-Level Security (RLS) policies + LocalStorage fallback engine.
+              </div>
+            </div>
+          </div>
+
+          <!-- Future Scope -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <h3 class="text-base font-bold text-slate-900 border-b pb-2 flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-4 h-4 text-forest-700"></i> Future Enhancements & Scope
+            </h3>
+            <ul class="text-xs text-slate-600 list-disc pl-5 space-y-1 leading-relaxed">
+              <li>Integration of physical IoT hardware nodes based on ESP32 microcontrollers and Plantower PMS5003 laser particulate sensors.</li>
+              <li>Deep learning Long Short-Term Memory (LSTM) recurrent neural network models for 7-day predictive AQI forecasting.</li>
+              <li>Automated push notifications and SMS alerts for sensitive asthma patients when local AQI exceeds 200 (Poor).</li>
+            </ul>
+          </div>
+
+        </div>
+
+        <!-- Right: Team & College Info (4 Cols) -->
+        <div class="lg:col-span-4 space-y-6">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h4 class="text-sm font-bold text-slate-800 border-b pb-2">Academic Course Credentials</h4>
+            
+            <div class="text-xs space-y-2 text-slate-600">
+              <div>
+                <span class="text-slate-400 block font-medium">Department:</span>
+                <span class="font-bold text-slate-800">Department of Computer Engineering (Software Engineering)</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Course:</span>
+                <span class="font-bold text-slate-800">Environmental Studies (EVS-204)</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Institution:</span>
+                <span class="font-bold text-slate-800">MIT Academy of Engineering, Pune</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Faculty Mentor:</span>
+                <span class="font-bold text-slate-800">Dr. Dhananjay Mohite</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Academic Year:</span>
+                <span class="font-mono font-bold text-slate-800">2026 – 2027</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h4 class="text-sm font-bold text-slate-800 border-b pb-2">Project Team Members</h4>
+            <div class="space-y-3 text-xs">
+              <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <div>
+                  <div class="font-bold text-slate-800">Pranav Shirude</div>
+                  <div class="text-[11px] text-slate-500 font-mono">PRN: 202501100064</div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Lead</span>
+              </div>
+              <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <div>
+                  <div class="font-bold text-slate-800">Narendra Kolgire</div>
+                  <div class="text-[11px] text-slate-500 font-mono">PRN: 202501100045</div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Member</span>
+              </div>
+              <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <div>
+                  <div class="font-bold text-slate-800">Sumit Chame</div>
+                  <div class="text-[11px] text-slate-500 font-mono">PRN: 202501100042</div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Member</span>
+              </div>
+              <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <div>
+                  <div class="font-bold text-slate-800">Rahul Veer</div>
+                  <div class="text-[11px] text-slate-500 font-mono">PRN: 202501100049</div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Member</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- FOOTER -->
+  <!-- ========================================================================= -->
+  <footer class="bg-slate-900 text-white border-t border-slate-800 mt-16 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        
+        <!-- Col 1: Project Identity -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-900 font-black">
+              <i data-lucide="wind" class="w-4 h-4"></i>
+            </div>
+            <span class="text-base font-black tracking-tight">Air<span class="text-emerald-400">Care</span></span>
+          </div>
+          <p class="text-slate-400 leading-relaxed text-[11px]">
+            Smart Air Pollution Monitoring & Environmental Awareness Platform. Developed as a 2nd Year Engineering EVS capstone project.
+          </p>
+          <div class="text-[10px] text-slate-500">
+            &copy; 2026 AirCare Project Team. Academic Open-Source.
+          </div>
+        </div>
+
+        <!-- Col 2: Navigation -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">System Modules</h4>
+          <ul class="space-y-1.5 text-slate-400">
+            <li><a href="#dashboard" data-view-target="dashboard-view" class="hover:text-emerald-400 transition">Live AQI Dashboard</a></li>
+            <li><a href="#map" data-view-target="map-view" class="hover:text-emerald-400 transition">Interactive GIS Map</a></li>
+            <li><a href="#analytics" data-view-target="analytics-view" class="hover:text-emerald-400 transition">Hourly Trend Analytics</a></li>
+            <li><a href="#health" data-view-target="health-view" class="hover:text-emerald-400 transition">Clinical Health Advisories</a></li>
+            <li><a href="#calculator" data-view-target="calculator-view" class="hover:text-emerald-400 transition">Carbon Footprint Calculator</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Standards & APIs -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Scientific Standards</h4>
+          <ul class="space-y-1.5 text-slate-400 text-[11px]">
+            <li>CPCB National AQI (NAQI) Breakpoints</li>
+            <li>US EPA Air Quality Index Scale</li>
+            <li>Open-Meteo Air Quality & Geocoding API</li>
+            <li>Copernicus Atmosphere Service (CAMS)</li>
+            <li>CEA India CO₂ Baseline Database 2024</li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Viva & Academic Notes -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Course & Faculty</h4>
+          <p class="text-slate-400 text-[11px] leading-relaxed">
+            Department of Computer Engineering (Software Engineering)<br/>
+            MIT Academy of Engineering, Pune<br/>
+            Faculty Mentor: Dr. Dhananjay Mohite<br/>
+            Academic Year: 2026-2027
+          </p>
+          <div class="pt-2">
+            <button type="button" class="btn-open-supabase-modal px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-mono transition flex items-center gap-1.5">
+              <i data-lucide="database" class="w-3 h-3 text-emerald-400"></i> Cloud DB Config
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS & POPUPS -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal 1: Supabase Cloud Database Configuration -->
+  <div id="supabase-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Supabase Cloud Database Settings</h3>
+        </div>
+        <button id="btn-close-supabase-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Connect your Supabase project to persist citizen pollution incident reports in the cloud. If unconfigured, the application runs on a resilient demonstration local storage engine with pre-seeded data.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Project URL</label>
+          <input id="input-supabase-url" type="text" placeholder="https://your-project.supabase.co"
+                 class="w-full p-2.5 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:border-forest-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Public Anon Key</label>
+          <input id="input-supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                 class="w-full p-2.5 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:border-forest-600" />
+          <span class="text-[10px] text-slate-400 mt-1 block">Safe to use public Anon Key with Row Level Security (RLS). Never use Service Role Key.</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t">
+        <button id="btn-test-supabase" type="button" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition">
+          Test Connection
+        </button>
+        <button id="btn-save-supabase-config" type="button" class="px-5 py-2 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow transition">
+          Save Configuration
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Report Submission Confirmation Modal -->
+  <div id="confirm-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+        <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-xl font-black text-slate-900">Environmental Report Submitted!</h3>
+      <p class="text-xs text-slate-500">
+        Your pollution report has been securely registered in the database for civic audit and academic demonstration.
+      </p>
+
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-center">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Assigned Tracking ID</span>
+        <span id="confirm-tracking-id" class="text-lg font-bold text-skybrand-700">AC-2026-XXXX</span>
+      </div>
+
+      <button onclick="document.getElementById('confirm-report-modal').classList.add('hidden')" class="w-full py-2.5 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Admin Report Inspector Modal -->
+  <div id="admin-inspect-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-xl w-full shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-2">
+          <span class="font-mono font-bold text-sm text-skybrand-700" id="inspect-report-id">AC-2026-XXXX</span>
+          <span class="text-xs text-slate-400">| Report Details</span>
+        </div>
+        <button onclick="AdminDashboard.closeInspectModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+          <div><strong class="text-slate-400 block text-[10px] uppercase">Reporter:</strong> <span id="inspect-reporter" class="font-semibold text-slate-800">--</span></div>
+          <div><strong class="text-slate-400 block text-[10px] uppercase">Category:</strong> <span id="inspect-category" class="font-semibold text-slate-800">--</span></div>
+          <div><strong class="text-slate-400 block text-[10px] uppercase">Severity:</strong> <span id="inspect-severity" class="font-semibold text-slate-800">--</span></div>
+          <div><strong class="text-slate-400 block text-[10px] uppercase">Timestamp:</strong> <span id="inspect-timestamp" class="text-slate-700">--</span></div>
+        </div>
+
+        <div>
+          <strong class="text-slate-400 block text-[10px] uppercase mb-0.5">Location:</strong>
+          <div id="inspect-location" class="p-2 bg-slate-50 rounded border border-slate-100 text-slate-800 font-medium">--</div>
+          <span class="text-[10px] text-slate-400 mt-0.5 block">Coordinates: <span id="inspect-coords" class="font-mono">--</span></span>
+        </div>
+
+        <div>
+          <strong class="text-slate-400 block text-[10px] uppercase mb-0.5">Incident Description:</strong>
+          <p id="inspect-description" class="p-2.5 bg-slate-50 rounded border border-slate-100 text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div id="inspect-photo-container" class="hidden">
+          <!-- Dynamically populated with image preview -->
+        </div>
+
+        <div class="border-t pt-3 space-y-2">
+          <label class="block font-bold text-slate-700">Update Review Status</label>
+          <select id="inspect-status-select" class="w-full p-2 rounded-lg border border-slate-300 font-semibold bg-white">
+            <option value="Pending Review">Pending Review</option>
+            <option value="Under Investigation">Under Investigation</option>
+            <option value="Action Taken / Resolved">Action Taken / Resolved</option>
+            <option value="Dismissed">Dismissed</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Administrative / Investigation Notes</label>
+          <textarea id="inspect-admin-notes" rows="2" placeholder="Record verification remarks, municipal dispatch details..."
+                    class="w-full p-2 rounded-lg border border-slate-300 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t">
+        <button onclick="AdminDashboard.closeInspectModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-semibold rounded-lg text-xs">
+          Cancel
+        </button>
+        <button id="inspect-save-btn" class="px-5 py-2 bg-forest-700 hover:bg-forest-800 text-white font-bold rounded-lg text-xs shadow">
+          Save Status Updates
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast Alert Container -->
+  <div id="app-toast" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl text-sm font-medium opacity-0 pointer-events-none translate-y-2 transition-all duration-300"></div>
+
+  <!-- Full-Screen Global Loading Spinner -->
+  <div id="global-loader" class="hidden fixed inset-0 z-50 flex items-center justify-center">
+    <div class="bg-white p-6 rounded-2xl shadow-2xl border border-slate-200 text-center space-y-3">
+      <div class="w-10 h-10 border-4 border-forest-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs font-bold text-slate-700">Connecting to Atmospheric Telemetry...</p>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION SCRIPTS -->
+  <!-- ========================================================================= -->
+  <script src="js/config.js"></script>
+  <script src="js/aqi-calculator.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/health-advisory.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/education.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+
+  <script>
+    // Bootstrapping
+    document.addEventListener('DOMContentLoaded', () => {
+      window.App.init();
+    });
+  </script>
+</body>
+</html>
